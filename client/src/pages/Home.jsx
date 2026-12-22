@@ -53,6 +53,15 @@ import Everyday_Wear from "../assets/By Occasion/Everyday Wear.jpg"
 import Ethnic from "../assets/Posters/Ethnic.png"
 import Sale from "../assets/Posters/Sale.png"
 
+const ImgSlot = ({ image, className = "" }) => (
+  <div
+    className={`flex items-center justify-center text-center p-4 bg-center bg-cover bg-[#d6d6d6]  font-inter text-xs italic text-black/60 ${className}`}
+    style={{backgroundImage: `url("${image}")`}}
+  >
+    
+  </div>
+);
+
 const Home = () => {
   const navigate = useNavigate();
   const [actionMessage, setActionMessage] = useState("");
@@ -107,6 +116,7 @@ const AUTO_DELAY = 5000; // ms between slides
 const [activeIndex, setActiveIndex] = useState(0);
 
 const imageRef = useRef(null);
+const imgRefs = useRef([]);
 const textRef = useRef(null);
 const progressRef = useRef(null);
 const isAnimating = useRef(false);
@@ -116,9 +126,13 @@ const total = Herofootwear.length;
 
 // animate current slide out, then swap content
 const goTo = useCallback(
-  (target) => {
+  async (target) => {
     if (isAnimating.current || target === activeIndex) return;
     isAnimating.current = true;
+
+    // wait until the next image is downloaded and decoded
+    await imgRefs.current[target]?.decode().catch(() => {});
+    if (!textRef.current) return; // user left the page while waiting
 
     const textEls = gsap.utils.toArray("[data-hero]", textRef.current);
 
@@ -188,15 +202,6 @@ useEffect(() => {
 
 
 
-const ImgSlot = ({ image, className = "" }) => (
-  <div
-    className={`flex items-center justify-center text-center p-4 bg-center bg-cover bg-[#d6d6d6]  font-inter text-xs italic text-black/60 ${className}`}
-    style={{backgroundImage: `url(${image})`}}
-  >
-    
-  </div>
-);
-
 const types = [
   { name: "Sneakers", desc: "Category image: a pair of white and green low-top sneakers, one shoe angled side-on and the other tilted to show the sole, on a light grey seamless studio backdrop, soft shadow, centered.", image: Sneakers },
   { name: "Formal Shoes", desc: "Category image: polished black leather oxford shoes, 3/4 front angle with a glossy toe cap highlight, laces neatly tied, on a light grey backdrop with soft shadow.", image: Formal_shoes },
@@ -253,7 +258,18 @@ const reviews = [
         <main className="relative min-h-[80vh] lg:h-screen bg-gradient-to-b from-white via-[#E5E5E5] to-[#C4C4C4] ">
         <div className="grid grid-cols-1 lg:grid-cols-2">
           <div className="h-[50vh] sm:h-[55vh] lg:h-screen flex items-center justify-center pt-16 lg:pt-4">
-            <img ref={imageRef} src={active.image} className="h-[90%] lg:h-[80%] w-auto max-w-full lg:max-w-none" alt={active.name} />
+            <div ref={imageRef} className="relative w-full h-[90%] lg:h-[80%]">
+              {Herofootwear.map((item, i) => (
+                <img
+                  key={item.name}
+                  ref={(el) => { imgRefs.current[i] = el; }}
+                  src={item.image}
+                  alt={item.name}
+                  aria-hidden={i !== activeIndex}
+                  className={`absolute inset-0 h-full w-full object-contain ${i === activeIndex ? "opacity-100" : "opacity-0"}`}
+                />
+              ))}
+            </div>
           </div>
           <div ref={textRef} className="flex flex-col justify-center px-5 md:px-8 lg:px-0 pb-6 lg:pb-0">
             <div className="h-auto lg:h-[40vh]">
